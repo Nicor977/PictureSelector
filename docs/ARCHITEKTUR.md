@@ -18,7 +18,8 @@ Browser (Edge/Chrome)
  ├─ File System Access API ── Bilderordner auf der Festplatte
  │    ├─ Bilder (.jpg .jpeg .png .heic .heif), Unterordner, _Papierkorb/
  │    ├─ pictureselector.json          Sterne, Tags, Drehungen, Ortsnamen
- │    └─ pictureselector.bak.json      voriger Stand
+ │    ├─ pictureselector.bak.json      voriger Stand
+ │    └─ _Protokoll/JJJJ-MM-TT_HH-MM-SS.json  je Sitzung: Änderungen + Stand danach
  ├─ IndexedDB "pictureselector" ── Zwischenspeicher (kv, meta, thumbs)
  └─ Internet (nur für Karte und Ortsnamen, sonst nichts)
 ```
@@ -39,6 +40,7 @@ Es gibt keine getrennten Quelldateien. Die „Module“ sind Abschnitte in `inde
 | Person (`choosePerson`, `setPerson`) | Wer bewertet; Sterne gelten pro Person | Zustand |
 | Daten ändern (`entryOf`, `pruneEntry`, `setStars`, `toggleTag`) | Sterne und Tags setzen, leere Einträge entfernen | Speichern |
 | Speichern (`markDirty`, `saveNow`, `writeText`) | JSON verzögert schreiben (0,8 s), vorher Sicherungskopie | File System Access API |
+| Protokoll je Sitzung (`startSession`, `diffData`, `writeSessionLog`) | Beim Öffnen Ausgangsstand merken; bei jedem Speichern `_Protokoll/<Sitzungsbeginn>.json` neu schreiben: Änderungen seit Sitzungsbeginn (Sterne je Person, Tags, Drehung, verschoben/umbenannt, mit Zeitpunkt) und vollständiger Stand. Erst bei der ersten Änderung angelegt, beim Einlesen übersprungen | File System Access API |
 | Filter und Übersicht (`renderFilters`, `computeView`, `renderStats`) | Ordner-, Sterne-, Tag-, Orts- und Kartenfilter, Sterne-Zählung | Zustand |
 | Raster (`renderAll`, `fillTile`, `onIntersect`, `setFocus`) | Kacheln aufbauen, Auswahl, Tastaturfokus | Vorschaubilder |
 | Vorschaubilder (`Thumbs`) | Warteschlange, 420 px, Ablage in IndexedDB | Dekodieren, DB |
@@ -67,7 +69,7 @@ Weitere Dateien:
 ## Datenfluss
 1. **Öffnen:** Ordner wählen → `openRoot()` lädt `pictureselector.json` → `scanAll()` läuft alle Unterordner ab und liest pro Bild die Metadaten (aus IndexedDB oder per exifr) → Person wählen → `reidentify()` ordnet verwaiste Bewertungen zu.
 2. **Anzeigen:** `computeView()` filtert und sortiert `S.files` → `renderAll()` baut die Kacheln → sichtbare Kacheln fordern Vorschaubilder bei `Thumbs` an.
-3. **Ändern:** `setStars()` / `toggleTag()` ändern `S.data.images[Pfad]` → `markDirty()` → nach 0,8 s `saveNow()`: voriger Stand nach `.bak.json`, dann neue JSON-Datei.
+3. **Ändern:** `setStars()` / `toggleTag()` ändern `S.data.images[Pfad]` → `markDirty()` → nach 0,8 s `saveNow()`: voriger Stand nach `.bak.json`, dann neue JSON-Datei, danach die Sitzungsdatei in `_Protokoll/` (ein Fehler dort meldet sich einmal, das Speichern gilt trotzdem).
 4. **Dateien bewegen:** `moveFiles()` verschiebt die Datei, zieht den Eintrag in `S.data.images` auf den neuen Pfad um und speichert sofort.
 
 Aufbau von `pictureselector.json`: `people`, `tags`, `cameraOffsets`, `places` (Ortsnamen je gerundeter Koordinate), `images` (je Pfad: `stars` pro Person, `tags`, optional `orient`, `id` mit Prüfsumme und EXIF-Schlüssel).

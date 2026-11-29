@@ -1,6 +1,6 @@
 # Verbesserungen – Picture Selector
 
-Stand: 15.11.2026
+Stand: 29.11.2026
 Punkte aus Reviews, die keinen PR blockieren. Neueste oben.
 Priorität: H = hoch · M = mittel · N = niedrig
 
@@ -10,7 +10,6 @@ Die Tabelle ist die Übersicht. Zu jedem Punkt stehen weiter unten unter „Deta
 | ID | Prio | Bereich | Beschreibung | Gefunden in | Aufwand |
 |---|---|---|---|---|---|
 | I-004 | M | `setStars()`, `toggleTag()` | Kein Rückgängig für Sterne und Tags (Massenänderung mit einem Tastendruck) | Gesamt-Review, 15.11.2026 | M |
-| I-005 | M | `saveNow()` | Sicherungskopie ist nur 1 Speichervorgang alt | Gesamt-Review, 15.11.2026 | S |
 | I-006 | M | `saveNow()` | Gleichzeitige Änderung der JSON-Datei wird nicht erkannt | Gesamt-Review, 15.11.2026 | M |
 | I-007 | M | `APP_VERSION` | Versionsnummer wird nie erhöht und nirgends gut sichtbar angezeigt | Gesamt-Review, 15.11.2026 | S |
 | I-008 | M | `loadLeaflet()`, `Decode.loadLib()` | Nachgeladene Bibliotheken ohne Prüfsumme (jsDelivr) | Gesamt-Review, 15.11.2026 | S |
@@ -34,6 +33,7 @@ Die Tabelle ist die Übersicht. Zu jedem Punkt stehen weiter unten unter „Deta
 ## Erledigt
 | ID | Erledigt durch | Datum |
 |---|---|---|
+| I-005 | Protokoll je Sitzung in `_Protokoll/` (Änderungen + vollständiger Stand), `.bak.json` bleibt | 29.11.2026 |
 | I-001 | Ungelesene Dateien und Ordner werden übersprungen, mit Hinweis (Commit folgt im PR #6) | 15.11.2026 |
 | I-002 | Erreichbarkeit des Ordners wird vor dem Öffnen geprüft (PR #6) | 15.11.2026 |
 | I-003 | Gemeinsame Regel `isEmptyEntry()` berücksichtigt `orient` (PR #6) | 15.11.2026 |
@@ -79,11 +79,12 @@ Geschwindigkeit ist kein akutes Problem. Gemessen mit 6.000 Testbildern in 30 Or
 - **Problem:** Mit Strg+A und einer Zifferntaste werden die Sterne aller angezeigten Bilder ohne Rückfrage überschrieben. 0,8 s später ist das gespeichert, und die Sicherungskopie hält nur den Stand direkt davor (siehe I-005). Ein Vertipper kann die Arbeit eines Abends kosten.
 - **Vorschlag:** Einfacher Rückgängig-Stapel (z.B. die letzten 20 Schritte): vor jeder Änderung die alten Werte der betroffenen Bilder merken, Strg+Z stellt sie wieder her. Dazu im Toast „32 Bilder bewertet – Rückgängig“. Als kleine Sofortmaßnahme: Rückfrage, wenn mehr als z.B. 20 Bilder auf einmal bewertet werden.
 
-#### I-005 · Sicherungskopie ist nur 1 Speichervorgang alt
+#### I-005 · ✅ erledigt – Sicherungskopie ist nur 1 Speichervorgang alt
 - **Wo:** `saveNow()` (Zeile 852).
 - **Beleg:** Code.
 - **Problem:** `pictureselector.bak.json` wird bei jedem Speichern mit dem vorigen Stand überschrieben, also bei aktivem Bewerten etwa jede Sekunde. Ein Fehler, der zwei Speichervorgänge überlebt, ist auch in der Sicherung.
 - **Vorschlag:** Zusätzlich beim Öffnen des Ordners einmal pro Tag den geladenen Stand als `pictureselector.bak-JJJJMMTT.json` ablegen und nur die letzten 5 behalten. Kostet bei 6.000 Bildern rund 1 MB pro Datei.
+- **Erledigt (29.11.2026):** Auf Nicos Wunsch anders gelöst: `.bak.json` bleibt, zusätzlich je Sitzung eine Datei in `_Protokoll/` mit den Änderungen und dem vollständigen Stand. Nichts wird automatisch gelöscht.
 
 #### I-006 · Gleichzeitige Änderung der JSON-Datei wird nicht erkannt
 - **Wo:** `saveNow()` / `writeText()`.
