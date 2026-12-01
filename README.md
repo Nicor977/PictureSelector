@@ -52,6 +52,8 @@ Der Ordner `lib/` muss neben `index.html` liegen (EXIF-Leser, HEIC-Decoder und K
 
 Alles steht in `pictureselector.json` im gewählten Hauptordner. Die Bilder selbst ändert das Tool nur, wenn du es ausdrücklich willst: Verschieben, Umbenennen, Drehen/Spiegeln. Vor jedem Speichern wird der vorige Stand nach `pictureselector.bak.json` gesichert.
 
+Zusätzlich legt das Tool im Ordner `_Protokoll` für jede Sitzung (jedes Öffnen des Ordners) eine eigene Datei an, z.B. `_Protokoll/2026-11-29_20-15-30.json`. Sie entsteht erst bei der ersten Änderung und enthält alle Änderungen dieser Sitzung (wer welche Sterne von wie vielen auf wie viele geändert hat, Tags hinzu/weg, Drehen, Verschieben/Umbenennen, jeweils mit Uhrzeit) und den vollständigen Stand danach. So bleibt nachvollziehbar, wann sich etwas geändert hat, und jeder frühere Stand lässt sich zurückholen: den Teil `data` der Datei als `pictureselector.json` speichern. Die Dateien werden nie automatisch gelöscht; bei 6.000 bewerteten Bildern ist eine etwa 1 MB groß.
+
 ```json
 {
   "version": 1,

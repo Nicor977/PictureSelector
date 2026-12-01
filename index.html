@@ -299,6 +299,9 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
 const APP_VERSION = '1.0.0';
 const DATA_FILE = 'pictureselector.json';
 const BAK_FILE = 'pictureselector.bak.json';
+// Protokoll: je Sitzung (Ordner öffnen) eine eigene Datei mit den Änderungen und dem Stand danach,
+// damit Bewertungen auch nach Wochen nachvollziehbar sind. Die Datei entsteht erst bei der ersten Änderung.
+const LOG_DIR = '_Protokoll';
 const TRASH = '_Papierkorb';
 const IMG_EXT = new Set(['jpg', 'jpeg', 'png', 'heic', 'heif']);
 const HEIC_EXT = new Set(['heic', 'heif']);
@@ -343,7 +346,7 @@ const I18N = {
     trashView: 'Papierkorb ({0})', backToPhotos: '← Zurück zu den Bildern',
     strip: 'Leiste', stripTip: 'Leiste mit allen Bildern der Auswahl ein-/ausblenden',
     loading: 'Lädt …', empty: 'Keine Bilder für diese Auswahl.', emptyTrash: 'Der Papierkorb ist leer.',
-    saved: 'Gespeichert', saving: 'Speichert …', unsaved: 'Nicht gespeichert', saveError: 'Fehler beim Speichern!',
+    logError: 'Protokoll in _Protokoll konnte nicht geschrieben werden: {0}', saved: 'Gespeichert', saving: 'Speichert …', unsaved: 'Nicht gespeichert', saveError: 'Fehler beim Speichern!',
     whoRates: 'Wer bewertet?', whoRatesText: 'Die Sterne werden pro Person gespeichert. Tags gelten für alle.',
     newPerson: '+ Neue Person', newPersonName: 'Name der neuen Person:',
     scanning: 'Ordner werden gelesen …', scanFound: '{0} Bilder gefunden',
@@ -426,7 +429,7 @@ const I18N = {
     trashView: 'Trash ({0})', backToPhotos: '← Back to pictures',
     strip: 'Strip', stripTip: 'Show/hide strip with all pictures of the selection',
     loading: 'Loading …', empty: 'No pictures match this filter.', emptyTrash: 'The trash is empty.',
-    saved: 'Saved', saving: 'Saving …', unsaved: 'Not saved', saveError: 'Error while saving!',
+    logError: 'Log in _Protokoll could not be written: {0}', saved: 'Saved', saving: 'Saving …', unsaved: 'Not saved', saveError: 'Error while saving!',
     whoRates: 'Who is rating?', whoRatesText: 'Stars are stored per person. Tags are shared.',
     newPerson: '+ New person', newPersonName: 'Name of the new person:',
     scanning: 'Reading folders …', scanFound: '{0} pictures found',
@@ -655,6 +658,7 @@ async function openRoot(handle) {
     if (e.name === 'NotFoundError') S.data = emptyData();
     else { S.data = emptyData(); S.readOnly = true; alert(t('jsonBroken', e.message)); }
   }
+  startSession();
   $('#start').classList.add('hidden'); $('#app').classList.remove('hidden');
   await scanAll();
   try { await rememberRecent(handle); } catch (e) { console.warn('recents', e); }
@@ -686,7 +690,7 @@ async function scanAll() {
       if (name.startsWith('.')) continue;
       try {
         if (h.kind === 'directory') {
-          if (SKIP_DIRS.has(name.toLowerCase())) continue;
+          if (SKIP_DIRS.has(name.toLowerCase()) || (!rel && name === LOG_DIR)) continue;
           await walk(h, joinPath(rel, name));
         } else if (IMG_EXT.has(extOf(name))) {
           found.push({ name, dir: rel, dirHandle: dir, handle: h });
@@ -875,13 +879,72 @@ function saveNow() {
       await writeText(DATA_FILE, txt);
       S.lastSavedText = txt; S.dataExisted = true;
       setSaveState(S.dirty ? 'unsaved' : 'saved');
-    } catch (e) { S.dirty = true; setSaveState('saveError'); toast(t('saveError') + ' ' + e.message, 8000); }
+    } catch (e) { S.dirty = true; setSaveState('saveError'); toast(t('saveError') + ' ' + e.message, 8000); return; }
+    // Protokoll getrennt: ein Fehler dort darf das eigentliche Speichern nicht als fehlgeschlagen melden
+    try { await writeSessionLog(); }
+    catch (e) { console.warn('Protokoll', e); if (!S.session.warned) { S.session.warned = true; toast(t('logError', e.message), 8000); } }
   });
   return S.saving;
 }
-async function writeText(name, txt) {
-  const fh = await S.root.getFileHandle(name, { create: true });
+async function writeText(name, txt, dir = S.root) {
+  const fh = await dir.getFileHandle(name, { create: true });
   const w = await fh.createWritable(); await w.write(txt); await w.close();
+}
+
+/* ---------------------------- Protokoll je Sitzung ---------------------------- */
+// Eine Sitzung beginnt mit dem Öffnen eines Ordners. Ausgangsstand merken; bei jedem Speichern wird
+// die Sitzungsdatei _Protokoll/JJJJ-MM-TT_HH-MM-SS.json neu geschrieben (Änderungen seit Sitzungsbeginn
+// plus vollständiger Stand wie in pictureselector.json, damit man jede Sitzung auch zurückholen kann).
+function startSession() {
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  S.session = {
+    start: d.toISOString(),
+    file: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}.json`,
+    base: JSON.parse(JSON.stringify(S.data)), seen: new Map(), written: false, warned: false,
+  };
+}
+// Änderungen zwischen zwei Ständen, je Bild: Sterne pro Person, Tags, Drehung, Verschieben/Umbenennen
+function diffData(a, b) {
+  const A = a.images || {}, B = b.images || {}, out = [];
+  const idKey = e => e && e.id && (e.id.quick || e.id.exif) ? JSON.stringify(e.id) : null;
+  const gone = Object.keys(A).filter(p => !B[p]), added = Object.keys(B).filter(p => !A[p]);
+  const pairs = []; const used = new Set();
+  for (const p of gone) { // gleiches Bild unter neuem Pfad = verschoben oder umbenannt
+    const k = idKey(A[p]); const q = k && added.find(x => !used.has(x) && idKey(B[x]) === k);
+    if (q) { used.add(q); out.push({ path: q, what: 'moved', from: p, to: q }); pairs.push([A[p], B[q], q]); }
+    else pairs.push([A[p], null, p]);
+  }
+  for (const p of Object.keys(B)) if (A[p]) pairs.push([A[p], B[p], p]); else if (!used.has(p)) pairs.push([null, B[p], p]);
+  for (const [o, n, path] of pairs) {
+    const os = (o && o.stars) || {}, ns = (n && n.stars) || {};
+    for (const person of new Set([...Object.keys(os), ...Object.keys(ns)])) {
+      if ((os[person] || 0) !== (ns[person] || 0)) out.push({ path, what: 'stars', person, from: os[person] || 0, to: ns[person] || 0 });
+    }
+    const ot = (o && o.tags) || [], nt = (n && n.tags) || [];
+    for (const tag of nt) if (!ot.includes(tag)) out.push({ path, what: 'tagAdded', tag });
+    for (const tag of ot) if (!nt.includes(tag)) out.push({ path, what: 'tagRemoved', tag });
+    if (((o && o.orient) || 1) !== ((n && n.orient) || 1)) out.push({ path, what: 'orient', from: (o && o.orient) || 1, to: (n && n.orient) || 1 });
+  }
+  return out;
+}
+async function writeSessionLog() {
+  const ss = S.session; if (!ss || !S.root) return;
+  const changes = diffData(ss.base, S.data);
+  if (!changes.length && !ss.written) return; // nur angesehen: keine leere Datei anlegen
+  const now = new Date().toISOString();
+  for (const c of changes) { // Zeitpunkt, zu dem die Änderung zuerst gespeichert wurde
+    const k = JSON.stringify(c); if (!ss.seen.has(k)) ss.seen.set(k, now); c.time = ss.seen.get(k);
+  }
+  changes.sort((x, y) => x.time.localeCompare(y.time) || x.path.localeCompare(y.path));
+  const sum = {}; for (const c of changes) sum[c.what] = (sum[c.what] || 0) + 1;
+  const doc = {
+    app: 'Picture Selector', appVersion: APP_VERSION, folder: S.root.name,
+    sessionStart: ss.start, savedAt: now, person: S.person || null,
+    summary: sum, changes, data: S.data,
+  };
+  const dir = await S.root.getDirectoryHandle(LOG_DIR, { create: true });
+  await writeText(ss.file, JSON.stringify(doc, null, 1), dir);
+  ss.written = true;
 }
 window.addEventListener('beforeunload', e => { if (S.dirty) { saveNow(); e.preventDefault(); e.returnValue = t('leaveWarn'); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.dirty) saveNow(); });

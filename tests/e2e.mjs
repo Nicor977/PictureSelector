@@ -38,6 +38,7 @@ const helpers = `
   window.__readJson = async (p) => { let d = await __root(); const parts = p.split('/'); for (const x of parts.slice(0,-1)) d = await d.getDirectoryHandle(x); return JSON.parse(await (await (await d.getFileHandle(parts.at(-1))).getFile()).text()); };
   window.__exists = async (p) => { try { let d = await __root(); const parts = p.split('/'); for (const x of parts.slice(0,-1)) d = await d.getDirectoryHandle(x); await d.getFileHandle(parts.at(-1)); return true; } catch { return false; } };
   window.showDirectoryPicker = async () => __root();
+  window.__list = async (p) => { try { let d = await __root(); for (const x of p.split('/')) d = await d.getDirectoryHandle(x); const r = []; for await (const k of d.keys()) r.push(k); return r.sort(); } catch { return []; } };
   window.showSaveFilePicker = async ({ suggestedName }) => { window.__exportName = suggestedName; return (await __root()).getFileHandle('__export.json', { create: true }); };
 `;
 await page.addInitScript(helpers);
@@ -109,6 +110,12 @@ check(/^\d+\|[0-9a-f]{8}$/.test(data.images['2025/Kroatien/IMG_0001.jpg']?.id?.q
 // zweites Speichern erzeugt Sicherung
 await page.keyboard.press('3'); await page.waitForTimeout(1500);
 check(await page.evaluate(() => __exists('pictureselector.bak.json')), 'Sicherung pictureselector.bak.json geschrieben');
+let logs = await page.evaluate(() => __list('_Protokoll'));
+check(logs.length === 1 && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/.test(logs[0]), 'Protokoll: eine Datei für diese Sitzung: ' + logs.join(', '));
+let log = await page.evaluate(n => __readJson('_Protokoll/' + n), logs[0]);
+const c42 = log.changes.filter(c => c.path === '2025/Kroatien/IMG_0042.heic');
+check(c42.some(c => c.what === 'stars' && c.person === 'Nico' && c.from === 0 && c.to === 3) && c42.some(c => c.what === 'tagAdded' && c.tag === 'Urlaub Kroatien 2025'), 'Protokoll: Sterne (0→3) und Tag mit Person und Zeit: ' + JSON.stringify(c42));
+check(log.changes.every(c => c.time) && log.data.images['2025/Kroatien/IMG_0042.heic']?.stars.Nico === 3 && log.person === 'Nico', 'Protokoll: Zeitpunkte und vollständiger Stand wie pictureselector.json');
 await page.keyboard.press('5'); await page.waitForTimeout(1200);
 
 // Klick auf Stern im Raster
@@ -220,6 +227,11 @@ await page.click('#dlg .persons button:has-text("Nico")');
 await page.waitForTimeout(1800);
 data = await page.evaluate(() => __readJson('pictureselector.json'));
 check(data.images['2025/Kroatien/20250814_102231.heic']?.stars.Nico === 5 && !data.images['2025/Kroatien/IMG_0042.heic'], 'Bewertung dem umbenannten Bild zugeordnet');
+logs = await page.evaluate(() => __list('_Protokoll'));
+check(logs.length === 2, 'Protokoll: neue Sitzung = neue Datei, alte bleibt: ' + logs.join(', '));
+log = await page.evaluate(n => __readJson('_Protokoll/' + n), logs[1]);
+check(log.changes.length === 1 && log.changes[0].what === 'moved' && log.changes[0].from === '2025/Kroatien/IMG_0042.heic' && log.changes[0].to === '2025/Kroatien/20250814_102231.heic', 'Protokoll: Umbenennen als „moved“ ohne falsche Sternänderung: ' + JSON.stringify(log.changes));
+check(!(await page.$$eval('#fFolder option', o => o.map(x => x.value))).includes('_Protokoll'), 'Protokoll-Ordner erscheint nicht als Bilderordner');
 
 console.log('10) Import von Simone (andere Ordnerstruktur)');
 const heicId = data.images['2025/Kroatien/20250814_102231.heic'].id;
