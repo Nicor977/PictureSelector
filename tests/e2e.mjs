@@ -483,6 +483,36 @@ await page.waitForSelector('#grid .tile', { timeout: 20000 }).catch(() => consol
 check((await tileNames()).length === 8 && await page.isHidden('#progress'), 'I-001: unlesbare Datei übersprungen, übrige 8 Bilder erscheinen: ' + (await tileNames()).length);
 check(/übersprungen|skipped/.test(await page.textContent('#toast')), 'I-001: Hinweis zeigt Anzahl');
 
+console.log('16) Kopieren nach … (im Hauptordner und außerhalb)');
+await page.selectOption('#fPlace', 'p:Kroatien|Split'); await page.waitForTimeout(300);
+const cpSrc = await tileNames(); const totalBefore = await page.evaluate(() => S.files.length);
+await page.click('#main'); await page.keyboard.press('Control+a'); await page.keyboard.press('c'); await page.waitForSelector('#dlg[open] #dirList');
+await page.click('#dirList .it:first-child'); // Hauptordner
+await page.fill('#newDir', 'Fotobuch');
+await page.click('#dlgFoot button.primary'); await page.waitForTimeout(1500);
+const fb = await page.evaluate(() => __list('Fotobuch'));
+check(cpSrc.length > 0 && fb.length === cpSrc.length, `${cpSrc.length} Bilder nach Fotobuch kopiert: ` + fb.join(', '));
+check((await Promise.all(cpSrc.map(p => page.evaluate(x => __exists(x), p)))).every(Boolean), 'Originale sind noch da');
+data = await page.evaluate(() => __readJson('pictureselector.json'));
+const cp0 = cpSrc[0], cpN = 'Fotobuch/' + cp0.split('/').at(-1);
+check(JSON.stringify(data.images[cpN]?.stars) === JSON.stringify(data.images[cp0]?.stars) && data.images[cpN]?.tags.includes('Split'), 'Kopie im Hauptordner hat Sterne und Tags: ' + JSON.stringify(data.images[cpN]));
+check(await page.evaluate(() => S.files.length) === totalBefore + cpSrc.length, 'Kopien erscheinen im Raster');
+logs = await page.evaluate(() => __list('_Protokoll'));
+log = await page.evaluate(n => __readJson('_Protokoll/' + n), logs.at(-1));
+const cpLog = log.changes.filter(c => c.what === 'copied');
+check(cpLog.length === cpSrc.length && log.changes.every(c => c.what !== 'tagAdded' || !c.path.startsWith('Fotobuch/')), 'Protokoll: Kopien als „copied“ ohne falsche Tag-Änderungen');
+// Ordner außerhalb: Dateien ohne Bewertungen, Namenskollision → _1
+await page.evaluate(() => { window.__pick = window.showDirectoryPicker; window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Extern', { create: true }); });
+await page.selectOption('#fPlace', 'p:Kroatien|Split'); await page.waitForTimeout(300);
+const n2 = (await tileNames()).length;
+await page.click('#main'); await page.keyboard.press('Control+a'); await page.click('#sCopy'); await page.waitForSelector('#dlg[open] #copyPick');
+await page.click('#copyPick'); await page.waitForSelector('#extList .it.on'); await page.screenshot({ path: 'tests/shot-copy.png' });
+await page.click('#dlgFoot button.primary'); await page.waitForTimeout(1500);
+const ext = await page.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Extern'); const r = []; for await (const k of d.keys()) r.push(k); return r.sort(); });
+check(n2 === cpSrc.length * 2 && ext.length === n2 && ext.some(x => /_1\.\w+$/.test(x)) && !ext.includes('pictureselector.json'), `${n2} Dateien nach außen kopiert, gleiche Namen mit _1, keine JSON: ` + ext.join(', '));
+check(await page.evaluate(() => S.files.length) === totalBefore + cpSrc.length, 'Kopie nach außen ändert das Raster nicht');
+await page.evaluate(() => { window.showDirectoryPicker = window.__pick; });
+
 await browser.close(); server.close();
 console.log(failed ? `\n${failed} FEHLER` : '\nAlle Tests bestanden');
 process.exit(failed ? 1 : 0);

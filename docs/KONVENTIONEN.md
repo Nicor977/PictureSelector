@@ -17,7 +17,7 @@ Solange es keinen Linter gibt, dürfen unbenutzte Variablen und toter Code im Re
 
 ## Regeln
 - **Eine Datei:** Neue Logik kommt in `index.html`, in den passenden Abschnitt mit Kommentar `/* ---- Name ---- */`. Keine ES-Module, denn die App muss auch per Doppelklick (`file://`) laufen.
-- **Bilder bleiben unverändert:** Geschrieben wird in Bilddateien nur bei ausdrücklicher Aktion (Verschieben, Umbenennen, Drehen/Spiegeln). Nie überschreiben, bei Namensgleichheit `_1`, `_2` anhängen. Löschen heißt Verschieben nach `_Papierkorb/`.
+- **Bilder bleiben unverändert:** Geschrieben wird in Bilddateien nur bei ausdrücklicher Aktion (Verschieben, Umbenennen, Drehen/Spiegeln). Kopieren lässt das Original unverändert. Nie überschreiben, bei Namensgleichheit `_1`, `_2` anhängen. Löschen heißt Verschieben nach `_Papierkorb/`.
 - **Daten:** Sterne pro Person, Tags gemeinsam. Neue Felder in `pictureselector.json` müssen von älteren App-Versionen ignoriert werden können. Wer ein Feld pro Bild ergänzt, passt `pruneEntry()` an.
 - **Zwischenspeicher:** Ändert sich der Aufbau der Metadaten, `m.v` in `getMeta()` erhöhen.
 - **Texte:** Jeder sichtbare Text steht in `I18N` unter `de` und `en` und wird über `t()` ausgegeben. Kommentare im Code sind deutsch.
