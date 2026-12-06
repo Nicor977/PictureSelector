@@ -40,7 +40,7 @@ Es gibt keine getrennten Quelldateien. Die „Module“ sind Abschnitte in `inde
 | Person (`choosePerson`, `setPerson`) | Wer bewertet; Sterne gelten pro Person | Zustand |
 | Daten ändern (`entryOf`, `pruneEntry`, `setStars`, `toggleTag`) | Sterne und Tags setzen, leere Einträge entfernen | Speichern |
 | Speichern (`markDirty`, `saveNow`, `writeText`) | JSON verzögert schreiben (0,8 s), vorher Sicherungskopie | File System Access API |
-| Protokoll je Sitzung (`startSession`, `diffData`, `writeSessionLog`) | Beim Öffnen Ausgangsstand merken; bei jedem Speichern `_Protokoll/<Sitzungsbeginn>.json` neu schreiben: Änderungen seit Sitzungsbeginn (Sterne je Person, Tags, Drehung, verschoben/umbenannt, mit Zeitpunkt) und vollständiger Stand. Erst bei der ersten Änderung angelegt, beim Einlesen übersprungen | File System Access API |
+| Protokoll je Sitzung (`startSession`, `diffData`, `writeSessionLog`) | Beim Öffnen Ausgangsstand merken; bei jedem Speichern `_Protokoll/<Sitzungsbeginn>.json` neu schreiben: Änderungen seit Sitzungsbeginn (Sterne je Person, Tags, Drehung, verschoben/umbenannt, kopiert, mit Zeitpunkt) und vollständiger Stand. Erst bei der ersten Änderung angelegt, beim Einlesen übersprungen | File System Access API |
 | Filter und Übersicht (`renderFilters`, `computeView`, `renderStats`) | Ordner-, Sterne-, Tag-, Orts- und Kartenfilter, Sterne-Zählung | Zustand |
 | Raster (`renderAll`, `fillTile`, `onIntersect`, `setFocus`) | Kacheln aufbauen, Auswahl, Tastaturfokus | Vorschaubilder |
 | Vorschaubilder (`Thumbs`) | Warteschlange, 420 px, Ablage in IndexedDB | Dekodieren, DB |
@@ -49,10 +49,11 @@ Es gibt keine getrennten Quelldateien. Die „Module“ sind Abschnitte in `inde
 | Ort (`hasGeo`, `placeOf`, `inBounds`, `renderPlaceFilter`, `renderViewerGeo`) | Koordinaten anzeigen, Ortsfilter, Kartenlinks | Zustand |
 | Kartenansicht (`M`, `loadLeaflet`, `openMap`, `updateMapMarkers`, `onMapMove`) | Karte mit zusammengefassten Punkten, Raster folgt dem Ausschnitt | Leaflet, Kartendienst |
 | Ortsnamen (`placesDialog`, `lookupPlaces`, `parsePlace`, `placeSuggestions`) | Ortsnamen nur auf Knopfdruck holen und speichern, Tag-Vorschläge | Nominatim |
-| Dialoge (`openDialog`, `tagDialog`, `moveDialog`) | Gemeinsamer Dialograhmen, Tags, Zielordner | – |
+| Dialoge (`openDialog`, `tagDialog`, `moveDialog`, `copyDialog`) | Gemeinsamer Dialograhmen, Tags, Zielordner | – |
 | Drehen und Spiegeln (`transformFiles`, `writeJpegOrientation`, `insertJpegOrientation`, `rewritePng`) | JPG verlustfrei über EXIF, PNG neu speichern, HEIC nur in der Anzeige | File System Access API |
 | Umbenennen (`planRename`, `renameDialog`) | Name aus Aufnahmezeit, Vorschau, nie überschreiben | Verschieben |
 | Verschieben (`moveFiles`, `moveOne`, `freeName`, `trashFiles`, `restoreFiles`) | Verschieben, Papierkorb, Wiederherstellen, Namenskollisionen | File System Access API |
+| Kopieren (`copyFiles`, `reportCopy`) | Kopie in einen Ordner im Hauptordner (mit Sternen und Tags, erscheint im Raster) oder in einen Ordner außerhalb (nur Dateien); nie überschreiben | Verschieben (`freeName`, `getDir`) |
 | Wiedererkennung (`buildIndex`, `candidatesFor`, `reidentify`) | Umbenannte oder verschobene Bilder ihren Bewertungen zuordnen | Einlesen |
 | Export / Import (`exportDialog`, `importFile`, `applyImport`) | Bewertungen zwischen Computern austauschen | Wiedererkennung |
 | Einstellungen, Ereignisse (`settingsDialog`, `bind`, `onKey`) | Personen, Tags, Zeitkorrektur, Tastatur | alle |
@@ -70,7 +71,7 @@ Weitere Dateien:
 1. **Öffnen:** Ordner wählen → `openRoot()` lädt `pictureselector.json` → `scanAll()` läuft alle Unterordner ab und liest pro Bild die Metadaten (aus IndexedDB oder per exifr) → Person wählen → `reidentify()` ordnet verwaiste Bewertungen zu.
 2. **Anzeigen:** `computeView()` filtert und sortiert `S.files` → `renderAll()` baut die Kacheln → sichtbare Kacheln fordern Vorschaubilder bei `Thumbs` an.
 3. **Ändern:** `setStars()` / `toggleTag()` ändern `S.data.images[Pfad]` → `markDirty()` → nach 0,8 s `saveNow()`: voriger Stand nach `.bak.json`, dann neue JSON-Datei, danach die Sitzungsdatei in `_Protokoll/` (ein Fehler dort meldet sich einmal, das Speichern gilt trotzdem).
-4. **Dateien bewegen:** `moveFiles()` verschiebt die Datei, zieht den Eintrag in `S.data.images` auf den neuen Pfad um und speichert sofort.
+4. **Dateien bewegen:** `moveFiles()` verschiebt die Datei, zieht den Eintrag in `S.data.images` auf den neuen Pfad um und speichert sofort. `copyFiles()` lässt das Original stehen; bei Zielen im Hauptordner bekommt die Kopie eine Kopie des Eintrags (gleiche `id`, im Protokoll als `copied`), bei Zielen außerhalb ändert sich `pictureselector.json` nicht.
 
 Aufbau von `pictureselector.json`: `people`, `tags`, `cameraOffsets`, `places` (Ortsnamen je gerundeter Koordinate), `images` (je Pfad: `stars` pro Person, `tags`, optional `orient`, `id` mit Prüfsumme und EXIF-Schlüssel).
 

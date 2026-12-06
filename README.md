@@ -19,6 +19,7 @@ Der Ordner `lib/` muss neben `index.html` liegen (EXIF-Leser, HEIC-Decoder und K
 - **Sterne-Übersicht** unter den Filtern: wie viele Bilder es gibt, wie viele davon ohne Sterne und wie viele mit 1, 2, 3, 4 oder 5 Sternen – für die gewählte Person und passend zum Ordner-/Tag-Filter. Ein Klick auf eine Zahl zeigt genau diese Bilder, ein zweiter Klick hebt den Filter wieder auf. Im Sterne-Filter gibt es dafür zusätzlich „= 1 ★“ bis „= 4 ★“.
 - **Drehen und Spiegeln** (⟲ ⟳ ⇋ ⇵ in der Auswahlleiste und Einzelansicht, Strg+← / Strg+→, H, V): Bei JPG ändert das Tool nur die EXIF-Dreh-Kennzeichnung (verlustfrei, Explorer und andere Programme sehen es); JPG ganz ohne EXIF (z.B. WhatsApp) bekommt einen kleinen EXIF-Block. PNG wird pixelgenau neu gespeichert (PNG ist verlustfrei). HEIC wird nur in der Anzeige gedreht und das in `pictureselector.json` gemerkt (`"orient"`).
 - **Verschieben** in einen Zielordner innerhalb des Hauptordners (auch neu anlegen). Gibt es den Namen im Ziel schon, wird `_1`, `_2` … angehängt, nie überschrieben.
+- **Kopieren nach …** (Knopf „Kopieren …“ oder Taste C): z.B. nach einem Tag filtern, mit Strg+A alle auswählen und kopieren. Ziel ist entweder ein Ordner im Hauptordner (die Kopien erscheinen im Raster und behalten Sterne und Tags) oder mit „Anderen Ordner wählen …“ ein beliebiger Ordner außerhalb, etwa ein USB-Stick oder ein Ordner für das Fotobuch (dort landen nur die Dateien). Optional wird im Ziel ein neuer Unterordner angelegt. Die Originale bleiben unverändert, gleiche Namen bekommen `_1`, `_2` …, es wird nie überschrieben. Bei HEIC-Bildern, die nur im Picture Selector gedreht wurden, fehlt die Drehung in der Kopie (das Tool weist darauf hin).
 - **Löschen = Verschieben nach `_Papierkorb/`** mit Ursprungspfad. In der Papierkorb-Ansicht kann man Bilder wiederherstellen. Endgültig löschen macht man selbst im Explorer.
 - **Export/Import**: „Exportieren“ speichert die eigenen Sterne und alle Tags in eine Datei (z.B. `bewertungen-simone-2026-11-08.json`). Auf dem anderen Computer „Importieren“: Die Bilder werden über ihren Fingerabdruck zugeordnet, die Ordnerstruktur darf abweichen. Ein Import ändert nur die Sterne der exportierenden Person; Tags werden ergänzt.
 - **Wiedererkennung** umbenannter oder verschobener Bilder: über Dateigröße + Prüfsumme der ersten 64 KB, sonst über EXIF (Aufnahmezeit mit Sekundenbruchteil, Hersteller, Modell, Bildgröße). Passen mehrere Bilder, fragt das Tool nach.
@@ -39,6 +40,7 @@ Der Ordner `lib/` muss neben `index.html` liegen (EXIF-Leser, HEIC-Decoder und K
 | Enter, Doppelklick | Einzelansicht |
 | T | Tags |
 | M | Verschieben |
+| C | Kopieren nach … |
 | R | Nach Aufnahmezeit umbenennen |
 | Strg+← / Strg+→ | Links / rechts drehen |
 | H / V | Horizontal / vertikal spiegeln |

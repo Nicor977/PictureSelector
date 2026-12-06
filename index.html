@@ -230,6 +230,7 @@ kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;paddi
     <span class="normalOnly row">
       <button id="sTags" data-t="tags"></button>
       <button id="sMove" data-t="move"></button>
+      <button id="sCopy" data-t="copy"></button>
       <button id="sRename" data-t="renameBtn"></button>
       <span class="row xf"><button data-xf="left">⟲</button><button data-xf="right">⟳</button><button data-xf="h">⇋</button><button data-xf="v">⇵</button></span>
       <button id="sTrash" class="danger" data-t="toTrash"></button>
@@ -360,6 +361,12 @@ const I18N = {
     moving: 'Verschiebe Bilder …', moved: '{0} Bild(er) verschoben.', trashed: '{0} Bild(er) in den Papierkorb verschoben.',
     restored: '{0} Bild(er) wiederhergestellt.', renamedOnMove: '{0} wegen gleichem Namen umbenannt (z.B. {1}).',
     moveErrors: '{0} Fehler: {1}',
+    copy: 'Kopieren …', copyTitle: '{0} Bild(er) kopieren', copyDo: 'Kopieren', copying: 'Kopiere Bilder …',
+    copyTarget: 'Zielordner im Hauptordner (die Kopien behalten Sterne und Tags):',
+    copyOutside: 'Oder ein Ordner außerhalb (nur die Dateien, ohne Sterne und Tags):', copyPick: 'Anderen Ordner wählen …',
+    copyNoNewDir: 'Neuer Unterordner im gewählten Ordner (optional):',
+    copied: '{0} Bild(er) kopiert nach „{1}“.', copiedSkip: '{0} lagen schon im Zielordner und wurden übersprungen.',
+    copyHeicNote: 'Hinweis: Bei {0} HEIC-Bild(ern) ist die Drehung nur im Picture Selector gespeichert und fehlt in der Kopie.',
     xfLeft: 'Links drehen (Strg+←)', xfRight: 'Rechts drehen (Strg+→)', xfH: 'Horizontal spiegeln (H)', xfV: 'Vertikal spiegeln (V)',
     xfFileNote: '{0} Datei(en) verlustfrei geändert', xfJsonNote: '{0} Bild(er) nur in der Anzeige gedreht (z.B. HEIC)', xfWorking: 'Drehe Bilder …',
     renameBtn: 'Umbenennen …', renameTitle: '{0} Bild(er) nach Aufnahmezeit umbenennen',
@@ -385,7 +392,7 @@ const I18N = {
     orphans: '{0} gespeicherte Bewertung(en) gehören zu Bildern, die nicht mehr gefunden werden. Sie bleiben erhalten.',
     help: 'Tastatur', helpText: [
       ['← → ↑ ↓', 'Bild wechseln'], ['1 – 5', 'Sterne vergeben'], ['0', 'Sterne entfernen'],
-      ['Enter / Doppelklick', 'Einzelansicht'], ['T', 'Tags'], ['M', 'Verschieben'], ['R', 'Nach Aufnahmezeit umbenennen'], ['Strg+← / Strg+→', 'Drehen'], ['H / V', 'Spiegeln'], ['Entf', 'In Papierkorb'],
+      ['Enter / Doppelklick', 'Einzelansicht'], ['T', 'Tags'], ['M', 'Verschieben'], ['C', 'Kopieren'], ['R', 'Nach Aufnahmezeit umbenennen'], ['Strg+← / Strg+→', 'Drehen'], ['H / V', 'Spiegeln'], ['Entf', 'In Papierkorb'],
       ['Strg+A', 'Alle auswählen'], ['Strg / Shift + Klick', 'Mehrere auswählen'], ['L', 'Einzelansicht: Leiste mit allen Bildern ein-/ausblenden'], ['K', 'Karte ein-/ausblenden (Einzelansicht: Bild auf der Karte zeigen)'], ['Esc', 'Schließen / Auswahl aufheben']],
     heicLoading: 'HEIC-Unterstützung wird geladen …', heicFail: 'HEIC-Bilder können nicht angezeigt werden (Decoder nicht geladen).',
     noExif: 'kein EXIF', unknownCam: 'Unbekannt', leaveWarn: 'Es gibt ungespeicherte Änderungen.',
@@ -443,6 +450,12 @@ const I18N = {
     moving: 'Moving pictures …', moved: '{0} picture(s) moved.', trashed: '{0} picture(s) moved to trash.',
     restored: '{0} picture(s) restored.', renamedOnMove: '{0} renamed because of an existing name (e.g. {1}).',
     moveErrors: '{0} errors: {1}',
+    copy: 'Copy …', copyTitle: 'Copy {0} picture(s)', copyDo: 'Copy', copying: 'Copying pictures …',
+    copyTarget: 'Target folder in the main folder (copies keep stars and tags):',
+    copyOutside: 'Or a folder outside (files only, without stars and tags):', copyPick: 'Choose another folder …',
+    copyNoNewDir: 'New subfolder in the selected folder (optional):',
+    copied: '{0} picture(s) copied to "{1}".', copiedSkip: '{0} were already in the target folder and were skipped.',
+    copyHeicNote: 'Note: for {0} HEIC picture(s) the rotation is only stored in Picture Selector and is missing in the copy.',
     xfLeft: 'Rotate left (Ctrl+←)', xfRight: 'Rotate right (Ctrl+→)', xfH: 'Flip horizontally (H)', xfV: 'Flip vertically (V)',
     xfFileNote: '{0} file(s) changed losslessly', xfJsonNote: '{0} picture(s) rotated in the display only (e.g. HEIC)', xfWorking: 'Rotating pictures …',
     renameBtn: 'Rename …', renameTitle: 'Rename {0} picture(s) by capture time',
@@ -468,7 +481,7 @@ const I18N = {
     orphans: '{0} stored rating(s) belong to pictures that can no longer be found. They are kept.',
     help: 'Keyboard', helpText: [
       ['← → ↑ ↓', 'Change picture'], ['1 – 5', 'Set stars'], ['0', 'Remove stars'],
-      ['Enter / double click', 'Single view'], ['T', 'Tags'], ['M', 'Move'], ['R', 'Rename by capture time'], ['Ctrl+← / Ctrl+→', 'Rotate'], ['H / V', 'Flip'], ['Del', 'Move to trash'],
+      ['Enter / double click', 'Single view'], ['T', 'Tags'], ['M', 'Move'], ['C', 'Copy'], ['R', 'Rename by capture time'], ['Ctrl+← / Ctrl+→', 'Rotate'], ['H / V', 'Flip'], ['Del', 'Move to trash'],
       ['Ctrl+A', 'Select all'], ['Ctrl / Shift + click', 'Select several'], ['L', 'Single view: show/hide strip with all pictures'], ['K', 'Show/hide map (single view: show picture on the map)'], ['Esc', 'Close / clear selection']],
     heicLoading: 'Loading HEIC support …', heicFail: 'HEIC pictures cannot be shown (decoder not loaded).',
     noExif: 'no EXIF', unknownCam: 'Unknown', leaveWarn: 'There are unsaved changes.',
@@ -913,6 +926,11 @@ function diffData(a, b) {
     const k = idKey(A[p]); const q = k && added.find(x => !used.has(x) && idKey(B[x]) === k);
     if (q) { used.add(q); out.push({ path: q, what: 'moved', from: p, to: q }); pairs.push([A[p], B[q], q]); }
     else pairs.push([A[p], null, p]);
+  }
+  for (const p of added) { // gleiches Bild unter neuem Pfad, Original noch da = kopiert
+    if (used.has(p)) continue;
+    const k = idKey(B[p]); const src = k && Object.keys(A).find(x => B[x] && idKey(A[x]) === k);
+    if (src) { used.add(p); out.push({ path: p, what: 'copied', from: src, to: p }); pairs.push([A[src], B[p], p]); }
   }
   for (const p of Object.keys(B)) if (A[p]) pairs.push([A[p], B[p], p]); else if (!used.has(p)) pairs.push([null, B[p], p]);
   for (const [o, n, path] of pairs) {
@@ -1679,6 +1697,71 @@ function moveDialog(list) {
     }, 'primary']
   ]);
 }
+let copyExtern = null; // zuletzt gewählter Ordner außerhalb (nur für diese Sitzung)
+function copyDialog(list) {
+  if (!list.length) return;
+  const dirs = [...S.dirs.keys()].filter(d => d !== TRASH && !d.startsWith(TRASH + '/')).sort((a, b) => a.localeCompare(b));
+  let target = { rel: '' }; // { rel } = im Hauptordner, { ext: Handle } = außerhalb
+  const body = document.createElement('div');
+  body.innerHTML = `<p>${esc(t('copyTarget'))}</p><div class="list" id="dirList"></div>`
+    + `<h3>${esc(t('copyOutside'))}</h3><div class="list" id="extList"></div><div class="row" style="margin-top:6px"><button id="copyPick">📂 ${esc(t('copyPick'))}</button></div>`
+    + `<h3>${esc(t('copyNoNewDir'))}</h3><div class="row"><input type="text" id="newDir" style="flex:1" placeholder="z.B. Fotobuch 2026"></div>`;
+  const dl = body.querySelector('#dirList'), xl = body.querySelector('#extList');
+  const draw = () => {
+    dl.innerHTML = '';
+    dirs.forEach(d => {
+      const it = document.createElement('div'); it.className = 'it pick' + (!target.ext && d === target.rel ? ' on' : '');
+      it.textContent = '📁 ' + (d || t('rootFolder'));
+      it.onclick = () => { target = { rel: d }; draw(); }; dl.appendChild(it);
+    });
+    xl.classList.toggle('hidden', !copyExtern);
+    xl.innerHTML = '';
+    if (copyExtern) {
+      const it = document.createElement('div'); it.className = 'it pick' + (target.ext ? ' on' : '');
+      it.textContent = '💾 ' + copyExtern.name;
+      it.onclick = () => { target = { ext: copyExtern }; draw(); }; xl.appendChild(it);
+    }
+  };
+  draw();
+  body.querySelector('#copyPick').onclick = async () => {
+    let h;
+    try { h = await window.showDirectoryPicker({ id: 'pictureselector-copy', mode: 'readwrite' }); } catch { return; }
+    const inside = await S.root.resolve(h); // Ordner liegt doch im Hauptordner?
+    if (inside) { const rel = inside.join('/'); if (!dirs.includes(rel)) { dirs.push(rel); dirs.sort((a, b) => a.localeCompare(b)); S.dirs.set(rel, h); } target = { rel }; }
+    else { copyExtern = h; target = { ext: h }; }
+    draw();
+  };
+  body.querySelector('#newDir').onkeydown = e => e.stopPropagation();
+  openDialog(t('copyTitle', list.length), body, [
+    [t('cancel'), closeDialog],
+    [t('copyDo'), async () => {
+      const nd = body.querySelector('#newDir').value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+      if (nd && (nd.split('/').some(p => !p || p === '.' || p === '..' || /[<>:"|?*]/.test(p)))) { toast('Ungültiger Ordnername'); return; }
+      if (target.ext) {
+        if (await target.ext.requestPermission({ mode: 'readwrite' }) !== 'granted') { toast(t('permDenied')); return; }
+        closeDialog();
+        let d = target.ext; for (const part of nd.split('/').filter(Boolean)) d = await d.getDirectoryHandle(part, { create: true });
+        const r = await copyFiles(list, d, null);
+        reportCopy(r, [target.ext.name, nd].filter(Boolean).join('/'), list);
+      } else {
+        const dest = nd ? joinPath(target.rel, nd) : target.rel;
+        if (dest === TRASH || dest.startsWith(TRASH + '/')) { toast('_Papierkorb'); return; }
+        closeDialog();
+        const r = await copyFiles(list, await getDir(dest, true), dest);
+        reportCopy(r, S.root.name + (dest ? '/' + dest : ''), []);
+      }
+    }, 'primary']
+  ]);
+}
+function reportCopy(r, where, list) {
+  let msg = t('copied', r.ok, where);
+  if (r.renamed.length) msg += ' ' + t('renamedOnMove', r.renamed.length, r.renamed[0]);
+  if (r.same) msg += ' ' + t('copiedSkip', r.same);
+  const heic = list.filter(f => HEIC_EXT.has(f.ext) && viewOrient(f) !== 1).length;
+  if (heic) msg += ' ' + t('copyHeicNote', heic);
+  if (r.errors.length) { msg += ' ' + t('moveErrors', r.errors.length, r.errors[0]); console.warn(r.errors); }
+  toast(msg, r.errors.length || heic ? 10000 : 4500);
+}
 async function trashFiles(list, ask = true) {
   if (!list.length) return;
   if (ask && list.length > 1 && !confirm(t('trashConfirm', list.length))) return;
@@ -1976,6 +2059,38 @@ async function moveFiles(list, destFor, nameFor, label = 'moving') {
   return res;
 }
 
+// Kopieren: destRel = Pfad im Hauptordner (Kopie bekommt Sterne/Tags) oder null (Ordner außerhalb, nur Dateien)
+async function copyFiles(list, destDir, destRel) {
+  const res = { ok: 0, renamed: [], errors: [], same: 0 };
+  const reserved = new Set(); const key = destRel == null ? '\u0000ext' : destRel;
+  progress(t('copying'), 0, list.length);
+  let k = 0;
+  for (const f of list) {
+    try {
+      if (destRel != null && destRel === f.dir) { res.same++; continue; } // Kopie in denselben Ordner: nicht sinnvoll
+      const file = await f.handle.getFile();
+      const newName = await freeName(destDir, key, f.name, reserved);
+      if (newName !== f.name) res.renamed.push(`${f.name} → ${newName}`);
+      const nh = await destDir.getFileHandle(newName, { create: true });
+      const w = await nh.createWritable(); await w.write(file); await w.close();
+      const nf = await nh.getFile();
+      if (nf.size !== file.size) throw new Error('Kopie unvollständig: ' + f.path);
+      if (destRel != null) {
+        const newPath = joinPath(destRel, newName);
+        if (S.data.images[f.path]) S.data.images[newPath] = JSON.parse(JSON.stringify(S.data.images[f.path]));
+        const rec = { path: newPath, name: newName, dir: destRel, dirHandle: destDir, handle: nh, size: nf.size, mtime: nf.lastModified, ext: f.ext, meta: f.meta, thumbUrl: null };
+        S.files.push(rec); S.byPath.set(newPath, rec);
+        if (f.meta) DB.put('meta', newPath + '|' + rec.size + '|' + rec.mtime, f.meta);
+      }
+      res.ok++;
+    } catch (e) { res.errors.push(`${f.path}: ${e.message}`); }
+    finally { progress(t('copying'), ++k, list.length); }
+  }
+  progress(null);
+  if (destRel != null) { markDirty(); saveNow(); computeSortTimes(); renderFilters(); renderAll(); }
+  return res;
+}
+
 /* ---------------------------- Wiedererkennung ---------------------------- */
 function buildIndex(files) {
   const q = new Map(), x = new Map();
@@ -2221,6 +2336,7 @@ function bind() {
   $('#sNone').onclick = () => { S.selected.clear(); renderAll(); };
   $('#sTags').onclick = () => tagDialog(selectedFiles());
   $('#sMove').onclick = () => moveDialog(selectedFiles());
+  $('#sCopy').onclick = () => copyDialog(selectedFiles());
   $('#sRename').onclick = () => renameDialog(selectedFiles());
   document.querySelectorAll('[data-xf]').forEach(b => {
     b.onclick = () => transformFiles(V.open ? [S.view[V.idx]].filter(Boolean) : selectedFiles(), b.dataset.xf);
@@ -2296,6 +2412,7 @@ function onKey(e) {
   else if (/^[0-5]$/.test(k) && !e.ctrlKey && S.mode !== 'trash') setStars(targetFiles(), +k);
   else if ((k === 't' || k === 'T') && S.mode !== 'trash') { e.preventDefault(); tagDialog(targetFiles()); }
   else if ((k === 'm' || k === 'M') && S.mode !== 'trash') { e.preventDefault(); moveDialog(targetFiles()); }
+  else if ((k === 'c' || k === 'C') && !e.ctrlKey && !e.metaKey && S.mode !== 'trash') { e.preventDefault(); copyDialog(targetFiles()); }
   else if ((k === 'r' || k === 'R') && !e.ctrlKey && !e.metaKey && S.mode !== 'trash') { e.preventDefault(); renameDialog(targetFiles()); }
   else if (k === 'Delete') { const l = targetFiles(); if (S.mode === 'trash') restoreFiles(l); else trashFiles(l); }
 }
